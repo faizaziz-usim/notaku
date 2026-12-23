@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NotaKu - Pengurus Nota PWA</title>
+    <meta name="description" content="Aplikasi menulis dan mengurus nota yang pantas, moden, dan menyokong mod luar talian (PWA).">
+    <meta name="theme-color" content="#4f46e5">
+    
+    <!-- Pautan ke fail Manifest PWA -->
+    <link rel="manifest" href="./manifest.json">
+    
+    <!-- Ikon SVG untuk tab pelayar -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%234f46e5'/%3E%3Cpath d='M30 30h40v8H30zm0 16h40v8H30zm0 16h25v8H30z' fill='%23ffffff'/%3E%3C/svg%3E">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Gaya scrollbar yang kemas */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #475569;
+        }
+        /* Animasi lembut untuk toast */
+        @keyframes slideUp {
+            from { transform: translate(-50%, 100%); opacity: 0; }
+            to { transform: translate(-50%, 0); opacity: 1; }
+        }
+        .toast-animate {
+            animation: slideUp 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-900 dark:text-slate-100 h-screen overflow-hidden flex flex-col transition-colors duration-200">
+
+    <!-- Bekas Utama Aplikasi -->
+    <div class="flex h-full w-full relative overflow-hidden">
+        
+        <!-- Panel Sisi (Senarai Nota) -->
+        <aside id="sidebar" class="w-full md:w-80 lg:w-96 flex-shrink-0 bg-white dark:bg-slate-800 border-r border-slate-200 dark:border-slate-700 flex flex-col h-full absolute md:relative z-20 transition-transform duration-300 ease-in-out">
+            
+            <!-- Pengepala Panel Sisi -->
+            <div class="p-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-sm">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-lg leading-tight tracking-tight">NotaKu</h1>
+                        <p id="noteCount" class="text-xs text-slate-500 dark:text-slate-400">0 nota</p>
+                    </div>
+                </div>
+                
+                <div class="flex items-center gap-1">
+                    <!-- Butang Pasang PWA (hanya muncul jika disokong) -->
+                    <button id="installBtn" class="hidden p-2 rounded-lg text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-slate-700 transition" title="Pasang Aplikasi (PWA)">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                    </button>
+                    <!-- Butang Tema Gelap/Cerah -->
+                    <button id="themeToggleBtn" class="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700 transition" title="Tukar Tema">
+                        <svg id="sunIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                        </svg>
+                        <svg id="moonIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 block dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bar Carian & Butang Tambah Nota -->
+            <div class="p-3 space-y-2.5 border-b border-slate-100 dark:border-slate-700/60">
+                <div class="relative">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    <input type="text" id="searchInput" placeholder="Cari nota atau tajuk..." class="w-full pl-9 pr-3 py-2 text-sm bg-slate-100 dark:bg-slate-700/50 border border-transparent focus:border-indigo-500 focus:bg-white dark:focus:bg-slate-900 rounded-xl outline-none transition">
+                </div>
+                
+                <!-- Penapis Kategori / Pin -->
+                <div class="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar" id="filterTabs">
+                    <button data-filter="all" class="filter-btn px-3 py-1 rounded-full text-xs font-medium bg-indigo-600 text-white transition whitespace-nowrap">Semua</button>
+                    <button data-filter="pinned" class="filter-btn px-3 py-1 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 transition whitespace-nowrap">📌 Disemat</button>
+                    <button data-filter="Peribadi" class="filter-btn px-3 py-1 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 transition whitespace-nowrap">Peribadi</button>
+                    <button data-filter="Kerja" class="filter-btn px-3 py-1 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 transition whitespace-nowrap">Kerja</button>
+                    <button data-filter="Idea" class="filter-btn px-3 py-1 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 transition whitespace-nowrap">Idea</button>
+                </div>
+            </div>
+
+            <!-- Senarai Nota -->
+            <div id="notesList" class="flex-1 overflow-y-auto p-3 space-y-2">
+                <!-- Item nota akan dijana di sini melalui JS -->
+            </div>
+
+            <!-- Butang Nota Baharu (Terapung di bawah panel sisi pada desktop & mudah alih) -->
+            <div class="p-3 border-t border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 backdrop-blur">
+                <button id="newNoteBtn" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-medium rounded-xl shadow-sm flex items-center justify-center gap-2 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                    </svg>
+                    Nota Baharu
+                </button>
+            </div>
+        </aside>
+
+        <!-- Ruang Editor Nota -->
+        <main id="editorArea" class="flex-1 flex flex-col h-full bg-slate-50 dark:bg-slate-900 relative w-full">
+            
+            <!-- Keadaan Kosong (Jika tiada nota dipilih) -->
+            <div id="emptyState" class="hidden flex-1 flex-col items-center justify-center p-6 text-center text-slate-400 dark:text-slate-500">
+                <div class="w-20 h-20 rounded-2xl bg-slate-200/70 dark:bg-slate-800 flex items-center justify-center mb-4">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                </div>
+                <h2 class="text-lg font-semibold text-slate-600 dark:text-slate-300">Tiada Nota Dipilih</h2>
+                <p class="text-sm mt-1 max-w-xs">Pilih satu nota daripada senarai atau cipta nota baharu untuk mula menulis.</p>
+                <button onclick="createNewNote()" class="mt-5 px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-xl hover:bg-indigo-700 transition">Cipta Nota Pertama</button>
+            </div>
+
+            <!-- Paparan Aktif Editor -->
+            <div id="editorContainer" class="flex flex-col h-full w-full">
+                <!-- Bar Alat Atas Editor -->
+                <header class="px-4 py-3 bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <!-- Butang Kembali (untuk skrin mudah alih sahaja) -->
+                        <button id="backBtn" class="md:hidden p-2 -ml-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700" title="Kembali ke senarai">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                            </svg>
+                        </button>
+                        
+                        <!-- Pilihan Kategori -->
+                        <select id="categorySelect" class="text-xs font-medium bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 px-3 py-1.5 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+                            <option value="Umum">Umum</option>
+                            <option value="Peribadi">Peribadi</option>
+                            <option value="Kerja">Kerja</option>
+                            <option value="Idea">Idea</option>
+                        </select>
+                        
+                        <span id="saveStatus" class="text-xs text-emerald-600 dark:text-emerald-400 hidden sm:inline-block ml-1">Disimpan</span>
+                    </div>
+
+                    <!-- Tindakan Nota -->
+                    <div class="flex items-center gap-1">
+                        <button id="pinBtn" class="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700 transition" title="Semat nota">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+                            </svg>
+                        </button>
+                        <button id="copyBtn" class="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700 transition" title="Salin kandungan nota">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                            </svg>
+                        </button>
+                        <button id="exportBtn" class="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700 transition" title="Muat turun sebagai .txt">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                            </svg>
+                        </button>
+                        <button id="deleteBtn" class="p-2 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30 transition" title="Padam nota">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                        </button>
+                    </div>
+                </header>
+
+                <!-- Kawasan Menulis -->
+                <div class="flex-1 overflow-y-auto p-5 sm:p-8 max-w-4xl w-full mx-auto flex flex-col">
+                    <input type="text" id="noteTitle" placeholder="Tajuk nota..." class="w-full text-2xl sm:text-3xl font-bold bg-transparent border-none outline-none placeholder-slate-300 dark:placeholder-slate-600 mb-2">
+                    <p id="noteMeta" class="text-xs text-slate-400 dark:text-slate-500 mb-6"></p>
+                    <textarea id="noteContent" placeholder="Mula menulis nota anda di sini..." class="flex-1 w-full bg-transparent border-none outline-none resize-none text-base leading-relaxed placeholder-slate-300 dark:placeholder-slate-600"></textarea>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Pengesahan Padam (Ganti confirm()) -->
+    <div id="deleteModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200 dark:border-slate-700">
+            <h3 class="text-lg font-bold text-slate-800 dark:text-white">Padam Nota?</h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-2">Tindakan ini tidak boleh diundur. Nota ini akan dipadamkan secara kekal daripada peranti anda.</p>
+            <div class="flex items-center justify-end gap-2 mt-6">
+                <button id="cancelDeleteBtn" class="px-4 py-2 text-sm font-medium rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">Batal</button>
+                <button id="confirmDeleteBtn" class="px-4 py-2 text-sm font-medium rounded-xl bg-rose-600 text-white hover:bg-rose-700 transition">Ya, Padam</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pemberitahuan Toast -->
+    <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-medium shadow-lg"></div>
+
+    <script>
+        // ==========================================
+        // 1. KONFIGURASI PWA (MANIFEST & SERVICE WORKER)
+        // ==========================================
+        (function initPWA() {
+            // Daftar Service Worker rasmi dari fail sw.js
+            if ('serviceWorker' in navigator) {
+                window.addEventListener('load', () => {
+                    navigator.serviceWorker.register('./sw.js')
+                        .then((reg) => {
+                            console.log('Service Worker berjaya didaftarkan:', reg.scope);
+                        })
+                        .catch((err) => {
+                            console.log('Pendaftaran Service Worker gagal:', err);
+                        });
+                });
+            }
+
+            // Kendali prompt pemasangan PWA (Add to Home Screen)
+            let deferredPrompt;
+            const installBtn = document.getElementById('installBtn');
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredPrompt = e;
+                installBtn.classList.remove('hidden');
+            });
+
+            installBtn.addEventListener('click', async () => {
+                if (deferredPrompt) {
+                    deferredPrompt.prompt();
+                    const { outcome } = await deferredPrompt.userChoice;
+                    if (outcome === 'accepted') {
+                        installBtn.classList.add('hidden');
+                    }
+                    deferredPrompt = null;
+                }
+            });
+        })();
+
+        // ==========================================
+        // 2. PENGURUSAN STATE & STORAN TEMPATAN
+        // ==========================================
+        const STORAGE_KEY = 'notaku_data_v1';
+        const THEME_KEY = 'notaku_theme';
+
+        let notes = [];
+        let activeNoteId = null;
+        let currentFilter = 'all';
+        let saveTimeout = null;
+
+        // Elemen DOM
+        const sidebar = document.getElementById('sidebar');
+        const notesList = document.getElementById('notesList');
+        const noteCount = document.getElementById('noteCount');
+        const searchInput = document.getElementById('searchInput');
+        const newNoteBtn = document.getElementById('newNoteBtn');
+        const backBtn = document.getElementById('backBtn');
+        const emptyState = document.getElementById('emptyState');
+        const editorContainer = document.getElementById('editorContainer');
+        const noteTitleInput = document.getElementById('noteTitle');
+        const noteContentInput = document.getElementById('noteContent');
+        const noteMeta = document.getElementById('noteMeta');
+        const categorySelect = document.getElementById('categorySelect');
+        const saveStatus = document.getElementById('saveStatus');
+        const pinBtn = document.getElementById('pinBtn');
+        const copyBtn = document.getElementById('copyBtn');
+        const exportBtn = document.getElementById('exportBtn');
+        const deleteBtn = document.getElementById('deleteBtn');
+        const deleteModal = document.getElementById('deleteModal');
+        const cancelDeleteBtn = document.getElementById('cancelDeleteBtn');
+        const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+        const themeToggleBtn = document.getElementById('themeToggleBtn');
+        const filterBtns = document.querySelectorAll('.filter-btn');
+
+        // Muat data awal
+        function loadNotes() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    notes = JSON.parse(raw);
+                } else {
+                    // Nota alu-aluan lalai jika pertama kali guna
+                    notes = [
+                        {
+                            id: generateId(),
+                            title: 'Selamat Datang ke NotaKu! 👋',
+                            content: 'Ini adalah aplikasi menulis dan mengurus nota berasaskan web (PWA).\n\nCiri-ciri utama:\n• Semua nota disimpan secara automatik dalam peranti anda.\n• Menyokong Mod Gelap (Dark Mode).\n• Anda boleh menyemat (pin) nota penting.\n• Boleh mencari dan menapis ikut kategori.\n• Muat turun nota sebagai fail .txt.\n\nSelamat mencatat!',
+                            category: 'Umum',
+                            pinned: true,
+                            updatedAt: Date.now()
+                        }
+                    ];
+                    saveNotesToStorage();
+                }
+            } catch (e) {
+                notes = [];
+            }
+
+            if (notes.length > 0) {
+                activeNoteId = notes[0].id;
+            }
+        }
+
+        function saveNotesToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+            } catch (e) {
+                showToast('Gagal menyimpan data ke storan peranti.');
+            }
+        }
+
+        function generateId() {
+            return 'note_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
+        }
+
+        function formatDate(timestamp) {
+            const date = new Date(timestamp);
+            return date.toLocaleDateString('ms-MY', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        // ==========================================
+        // 3. PAPARAN (RENDER) UI
+        // ==========================================
+        function renderNotesList() {
+            const query = searchInput.value.toLowerCase().trim();
+
+            // Tapis nota
+            let filtered = notes.filter(note => {
+                const matchesQuery = (note.title || '').toLowerCase().includes(query) ||
+                                     (note.content || '').toLowerCase().includes(query);
+                if (!matchesQuery) return false;
+
+                if (currentFilter === 'pinned') return note.pinned;
+                if (currentFilter !== 'all') return note.category === currentFilter;
+                return true;
+            });
+
+            // Susun: yang disemat (pinned) di atas, kemudian ikut masa kemas kini terkini
+            filtered.sort((a, b) => {
+                if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+                return b.updatedAt - a.updatedAt;
+            });
+
+            noteCount.textContent = `${notes.length} nota`;
+            notesList.innerHTML = '';
+
+            if (filtered.length === 0) {
+                notesList.innerHTML = `
+                    <div class="text-center py-10 text-slate-400 dark:text-slate-500 text-sm">
+                        Tiada nota ditemui.
+                    </div>
+                `;
+                return;
+            }
+
+            filtered.forEach(note => {
+                const isActive = note.id === activeNoteId;
+                const el = document.createElement('button');
+                el.className = `w-full text-left p-3 rounded-xl border transition flex flex-col gap-1 ${
+                    isActive
+                        ? 'bg-indigo-50 dark:bg-indigo-900/30 border-indigo-200 dark:border-indigo-700/60'
+                        : 'bg-white dark:bg-slate-800 border-slate-100 dark:border-slate-700/50 hover:bg-slate-50 dark:hover:bg-slate-700/40'
+                }`;
+
+                const snippet = (note.content || 'Tiada kandungan...').replace(/\n/g, ' ').substring(0, 70);
+                const titleText = note.title || 'Nota Tanpa Tajuk';
+
+                el.innerHTML = `
+                    <div class="flex items-start justify-between gap-2 w-full">
+                        <span class="font-semibold text-sm text-slate-800 dark:text-slate-100 truncate">${escapeHtml(titleText)}</span>
+                        ${note.pinned ? '<span class="text-xs flex-shrink-0" title="Disemat">📌</span>' : ''}
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 w-full">${escapeHtml(snippet)}</p>
+                    <div class="flex items-center justify-between w-full mt-1">
+                        <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">${escapeHtml(note.category || 'Umum')}</span>
+                        <span class="text-[10px] text-slate-400 dark:text-slate-500">${formatDate(note.updatedAt)}</span>
+                    </div>
+                `;
+
+                el.addEventListener('click', () => {
+                    selectNote(note.id);
+                });
+
+                notesList.appendChild(el);
+            });
+        }
+
+        function renderEditor() {
+            const note = notes.find(n => n.id === activeNoteId);
+            if (!note) {
+                editorContainer.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                emptyState.classList.add('flex');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            emptyState.classList.remove('flex');
+            editorContainer.classList.remove('hidden');
+
+            noteTitleInput.value = note.title || '';
+            noteContentInput.value = note.content || '';
+            categorySelect.value = note.category || 'Umum';
+            noteMeta.textContent = `Kemaskini terakhir: ${formatDate(note.updatedAt)} • ${countWords(note.content)} patah perkataan`;
+
+            // Kemas kini ikon pin
+            if (note.pinned) {
+                pinBtn.classList.add('text-indigo-600', 'dark:text-indigo-400', 'bg-indigo-50', 'dark:bg-indigo-900/30');
+                pinBtn.classList.remove('text-slate-500', 'dark:text-slate-400');
+                pinBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 20 20" fill="currentColor"><path d="M5 4a2 2 0 012-2h6a2 2 0 012 2v14l-5-2.5L5 18V4z" /></svg>`;
+            } else {
+                pinBtn.classList.remove('text-indigo-600', 'dark:text-indigo-400', 'bg-indigo-50', 'dark:bg-indigo-900/30');
+                pinBtn.classList.add('text-slate-500', 'dark:text-slate-400');
+                pinBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" /></svg>`;
+            }
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function countWords(str) {
+            const trimmed = (str || '').trim();
+            if (!trimmed) return 0;
+            return trimmed.split(/\s+/).length;
+        }
+
+        // ==========================================
+        // 4. TINDAKAN NOTA (CRUD)
+        // ==========================================
+        function selectNote(id) {
+            activeNoteId = id;
+            renderNotesList();
+            renderEditor();
+            // Pada mudah alih, sembunyikan panel sisi untuk fokus pada editor
+            if (window.innerWidth < 768) {
+                sidebar.classList.add('-translate-x-full');
+            }
+        }
+
+        function createNewNote() {
+            const newNote = {
+                id: generateId(),
+                title: '',
+                content: '',
+                category: currentFilter !== 'all' && currentFilter !== 'pinned' ? currentFilter : 'Umum',
+                pinned: false,
+                updatedAt: Date.now()
+            };
+            notes.unshift(newNote);
+            saveNotesToStorage();
+            activeNoteId = newNote.id;
+            renderNotesList();
+            renderEditor();
+            if (window.innerWidth < 768) {
+                sidebar.classList.add('-translate-x-full');
+            }
+            noteTitleInput.focus();
+            showToast('Nota baharu dicipta');
+        }
+
+        function updateActiveNote() {
+            const note = notes.find(n => n.id === activeNoteId);
+            if (!note) return;
+
+            note.title = noteTitleInput.value;
+            note.content = noteContentInput.value;
+            note.category = categorySelect.value;
+            note.updatedAt = Date.now();
+
+            noteMeta.textContent = `Kemaskini terakhir: ${formatDate(note.updatedAt)} • ${countWords(note.content)} patah perkataan`;
+            saveStatus.textContent = 'Menyimpan...';
+            saveStatus.classList.remove('text-emerald-600', 'dark:text-emerald-400');
+            saveStatus.classList.add('text-amber-500');
+
+            clearTimeout(saveTimeout);
+            saveTimeout = setTimeout(() => {
+                saveNotesToStorage();
+                renderNotesList();
+                saveStatus.textContent = 'Disimpan';
+                saveStatus.classList.remove('text-amber-500');
+                saveStatus.classList.add('text-emerald-600', 'dark:text-emerald-400');
+            }, 300);
+        }
+
+        function togglePin() {
+            const note = notes.find(n => n.id === activeNoteId);
+            if (!note) return;
+            note.pinned = !note.pinned;
+            saveNotesToStorage();
+            renderNotesList();
+            renderEditor();
+            showToast(note.pinned ? 'Nota disemat' : 'Semat nota dibuang');
+        }
+
+        function copyNote() {
+            const note = notes.find(n => n.id === activeNoteId);
+            if (!note) return;
+            const textToCopy = `${note.title ? note.title + '\n\n' : ''}${note.content}`;
+            
+            const temp = document.createElement('textarea');
+            temp.value = textToCopy;
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                document.execCommand('copy');
+                showToast('Nota disalin ke papan keratan');
+            } catch (err) {
+                showToast('Gagal menyalin nota');
+            }
+            document.body.removeChild(temp);
+        }
+
+        function exportNote() {
+            const note = notes.find(n => n.id === activeNoteId);
+            if (!note) return;
+            const content = `${note.title || 'Nota Tanpa Tajuk'}\nKategori: ${note.category}\nKemaskini: ${formatDate(note.updatedAt)}\n\n${note.content}`;
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${(note.title || 'nota').replace(/[^a-z0-9]/gi, '_').toLowerCase()}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Fail .txt sedang dimuat turun');
+        }
+
+        function deleteActiveNote() {
+            notes = notes.filter(n => n.id !== activeNoteId);
+            saveNotesToStorage();
+            activeNoteId = notes.length > 0 ? notes[0].id : null;
+            deleteModal.classList.add('hidden');
+            renderNotesList();
+            renderEditor();
+            if (window.innerWidth < 768) {
+                sidebar.classList.remove('-translate-x-full');
+            }
+            showToast('Nota telah dipadam');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('hidden', 'toast-animate');
+            void toast.offsetWidth; // restart animation
+            toast.classList.add('toast-animate');
+            clearTimeout(toast.hideTimer);
+            toast.hideTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 2200);
+        }
+
+        // ==========================================
+        // 5. PENGURUSAN TEMA & EVENT LISTENERS
+        // ==========================================
+        function initTheme() {
+            const saved = localStorage.getItem(THEME_KEY);
+            if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            }
+        }
+
+        themeToggleBtn.addEventListener('click', () => {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+        });
+
+        newNoteBtn.addEventListener('click', createNewNote);
+        backBtn.addEventListener('click', () => {
+            sidebar.classList.remove('-translate-x-full');
+        });
+
+        noteTitleInput.addEventListener('input', updateActiveNote);
+        noteContentInput.addEventListener('input', updateActiveNote);
+        categorySelect.addEventListener('change', updateActiveNote);
+        searchInput.addEventListener('input', renderNotesList);
+
+        pinBtn.addEventListener('click', togglePin);
+        copyBtn.addEventListener('click', copyNote);
+        exportBtn.addEventListener('click', exportNote);
+
+        deleteBtn.addEventListener('click', () => {
+            if (activeNoteId) deleteModal.classList.remove('hidden');
+        });
+        cancelDeleteBtn.addEventListener('click', () => deleteModal.classList.add('hidden'));
+        confirmDeleteBtn.addEventListener('click', deleteActiveNote);
+
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                currentFilter = btn.dataset.filter;
+                filterBtns.forEach(b => {
+                    b.classList.remove('bg-indigo-600', 'text-white');
+                    b.classList.add('bg-slate-100', 'dark:bg-slate-700', 'text-slate-600', 'dark:text-slate-300');
+                });
+                btn.classList.remove('bg-slate-100', 'dark:bg-slate-700', 'text-slate-600', 'dark:text-slate-300');
+                btn.classList.add('bg-indigo-600', 'text-white');
+                renderNotesList();
+            });
+        });
+
+        // Mulakan aplikasi
+        window.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            loadNotes();
+            renderNotesList();
+            renderEditor();
+        });
+    </script>
+</body>
+</html>
